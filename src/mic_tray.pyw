@@ -137,7 +137,7 @@ class Reader(threading.Thread):
         self.lock = threading.Lock()
         self.state = None          # latest decoded status dict
         self.ts = 0.0              # wall clock of last good status frame
-        self.error = '正在连接…'
+        self.error = 'Connecting…'
         self.stopped = False
 
     def snapshot(self):
@@ -162,13 +162,13 @@ class Reader(threading.Thread):
                 self._fail(str(e))
                 time.sleep(2)
                 continue
-            self._fail('已连接，等待状态帧…')
+            self._fail('Connected，waiting for status frame…')
             buf = bytearray()
             try:
                 while not self.stopped:
                     chunk = mb.read_chunk(iface, timeout_ms=300, h=h)
                     if chunk is None:
-                        raise RuntimeError('读取失败，正在重连…')
+                        raise RuntimeError('Read failed，reconnecting…')
                     if not chunk:
                         continue
                     buf += chunk
@@ -436,21 +436,21 @@ class Panel:
         c.create_rectangle(W - 34, 4, W - 4, 34, outline='', fill='', tags=('close',))
         # status dot + text
         if online:
-            dot, label = GREEN, '已连接'
+            dot, label = GREEN, 'Connected'
         elif st:
-            dot, label = AMBER, f'无状态帧 {int(age)}s'
+            dot, label = AMBER, f'Stateless since {int(age)}s'
         else:
-            dot, label = RED, (err or '未连接')
+            dot, label = RED, (err or 'Not connected')
         if unstable:
             dot = AMBER
-            label = f'触点接触不稳 · 近1分钟{n_flip}次通断'
+            label = f'Unstable connection · Nearly 1 minute {n_flip} switching operation'
         c.create_oval(16, 38, 23, 45, fill=dot, outline='')
         self._txt(29, 42, label, font=(FONT, 9), fill=MUTED)
 
         c.create_line(16, 60, W - 16, 60, fill='#eef0f3')
 
         # ---- transmitter ----
-        self._txt(16, 72, '发射器 TX1' if tx else '发射器', font=(FONT, 9), fill=MUTED)
+        self._txt(16, 72, 'Transmitter TX1' if tx else 'Transmitter', font=(FONT, 9), fill=MUTED)
 
         bx1, by1, bx2, by2 = 16, 84, 118, 96
         self._rr(bx1, by1, bx2, by2, 5, fill=TRACK, outline='')
@@ -471,38 +471,38 @@ class Panel:
         chip_x1 = chip_x2 - cw
         if not tx:
             self._rr(chip_x1, 82, chip_x2, 98, 8, fill='#f3f4f6', outline='')
-            c.create_text((chip_x1 + chip_x2) / 2, 90, text='无数据', font=(FONT, 9), fill=MUTED)
+            c.create_text((chip_x1 + chip_x2) / 2, 90, text='No data', font=(FONT, 9), fill=MUTED)
         elif charging:
             self._rr(chip_x1, 82, chip_x2, 98, 8, fill='#e8f7ee', outline='')
-            c.create_text((chip_x1 + chip_x2) / 2, 90, text='充电中', font=(FONT, 9), fill=GREEN)
+            c.create_text((chip_x1 + chip_x2) / 2, 90, text='Charging', font=(FONT, 9), fill=GREEN)
         else:
             self._rr(chip_x1, 82, chip_x2, 98, 8, fill='#f3f4f6', outline='')
-            c.create_text((chip_x1 + chip_x2) / 2, 90, text='未充电', font=(FONT, 9), fill=MUTED)
+            c.create_text((chip_x1 + chip_x2) / 2, 90, text='Not charging', font=(FONT, 9), fill=MUTED)
 
         def onoff(v):
-            return '开' if v else '关'
+            return 'ON' if v else 'OFF'
 
         if tx:
-            self._txt(16, 114, f"降噪 {onoff(tx['nc_enabled'])}  ·  低切 {onoff(tx['low_cut'])}"
-                               f"  ·  自动关机 {onoff(tx['auto_off'])}", font=(FONT, 9), fill=SUB)
+            self._txt(16, 114, f"Noise cancelling {onoff(tx['nc_enabled'])}  ·  Low-cut {onoff(tx['low_cut'])}"
+                               f"  ·  Auto power-off {onoff(tx['auto_off'])}", font=(FONT, 9), fill=SUB)
         else:
-            self._txt(16, 114, '发射器未开机或不在范围内', font=(FONT, 9), fill=FAINT)
+            self._txt(16, 114, 'The transmitter is not powered on or is out of range', font=(FONT, 9), fill=FAINT)
 
         c.create_line(16, 130, W - 16, 130, fill='#eef0f3')
 
         # ---- receiver ----
-        self._txt(16, 142, '接收器', font=(FONT, 9), fill=MUTED)
+        self._txt(16, 142, 'Receiver', font=(FONT, 9), fill=MUTED)
         if st and st.get('gain_db') is not None:
-            self._txt(16, 160, f"增益 {st['gain_db']:+d} dB  ·  降噪 {onoff(st.get('nc_enabled'))}",
+            self._txt(16, 160, f"Gain {st['gain_db']:+d} dB  ·  Noise cancelling {onoff(st.get('nc_enabled'))}",
                       font=(FONT, 9), fill=SUB)
-            self._txt(16, 178, f"自动关机 {onoff(st.get('auto_off'))}  ·  "
-                               f"立体声跟踪 {onoff(st.get('stereo'))}", font=(FONT, 9), fill=SUB)
+            self._txt(16, 178, f"Auto power-off {onoff(st.get('auto_off'))}  ·  "
+                               f"Stereo Tracking {onoff(st.get('stereo'))}", font=(FONT, 9), fill=SUB)
         else:
             self._txt(16, 160, '—', font=(FONT, 9), fill=FAINT)
 
         stamp = time.strftime('%H:%M:%S', time.localtime(ts)) if ts else '—'
-        c.create_text(16, H - 12, text=f'更新 {stamp}', font=(FONT, 8), fill=FAINT, anchor='w')
-        tip = '左键拖动  ·  Esc 收起'
+        c.create_text(16, H - 12, text=f'Refreshed {stamp}', font=(FONT, 8), fill=FAINT, anchor='w')
+        tip = 'Drag with LMB ·  Esc Collapse'
         c.create_text(W - 16, H - 12, text=tip, font=(FONT, 8), fill=FAINT, anchor='e')
 
         self.root.after(400, self.refresh)
@@ -541,10 +541,10 @@ class App:
                 try:
                     self.icon.icon = self.build_icon(gauge, pct, charging, online)
                     if online and tx:
-                        state = '充电中' if charging else '未充电'
+                        state = 'Charging' if charging else 'Not charging'
                         self.icon.title = f'DJI Mic Mini · TX1 {gauge}/7 ~{pct}% · {state}'
                     else:
-                        self.icon.title = 'DJI Mic Mini · 未连接'
+                        self.icon.title = 'DJI Mic Mini · Not connected'
                 except Exception:
                     pass
             time.sleep(1)
@@ -591,16 +591,16 @@ class App:
 
     def run(self):
         menu = pystray.Menu(
-            pystray.MenuItem('显示面板', self.act_show, default=True),
-            pystray.MenuItem('图标上显示电量数字', self.act_style, checked=self.style_checked),
-            pystray.MenuItem('复位到右下角', self.act_dock),
-            pystray.MenuItem('开机自动运行', self.act_autostart, checked=self.autostart_checked),
+            pystray.MenuItem('Display panel', self.act_show, default=True),
+            pystray.MenuItem('Display the battery percentage on the icon', self.act_style, checked=self.style_checked),
+            pystray.MenuItem('Reset to the bottom-right corner', self.act_dock),
+            pystray.MenuItem('Run automatically at startup', self.act_autostart, checked=self.autostart_checked),
             pystray.Menu.SEPARATOR,
-            pystray.MenuItem('退出', self.act_quit),
+            pystray.MenuItem('Close', self.act_quit),
         )
         self.icon = pystray.Icon('dji_mic_mini',
                                  self.build_icon(None, None, False, False),
-                                 'DJI Mic Mini · 正在连接…', menu)
+                                 'DJI Mic Mini · Connecting…', menu)
         self.reader.start()
         threading.Thread(target=self.icon.run, daemon=True).start()
         threading.Thread(target=self._icon_loop, daemon=True).start()
