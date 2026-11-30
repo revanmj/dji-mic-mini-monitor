@@ -49,7 +49,7 @@ GREEN = '#16a34a'
 AMBER = '#d97706'
 RED = '#dc2626'
 
-W, H = 296, 208
+W, H = 365, 208
 FONT = 'Microsoft YaHei UI'
 
 user32 = ctypes.WinDLL('user32', use_last_error=True)
@@ -323,7 +323,7 @@ class Panel:
     @staticmethod
     def dock_pos():
         l, t, r, b = work_area()
-        return (r - W - 12, b - H - 12)
+        return (r - W - 20, b - H - 12)
 
     def dock(self):
         self.pos = self.dock_pos()
